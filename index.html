@@ -34,7 +34,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
 td button{padding:3px 9px}
 .sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line);vertical-align:-2px;margin-right:6px}
-#pins{display:grid;grid-template-columns:repeat(7,minmax(74px,1fr));gap:4px;min-width:550px}
+#pins{display:grid;grid-template-columns:repeat(13,minmax(74px,1fr));gap:4px;min-width:1020px}
 #pins div{border:1px solid var(--line);border-radius:4px;padding:4px;text-align:center;font-size:12px;line-height:1.3}
 #pins .used{background:var(--blue);color:var(--blueT);border-color:var(--blueT)}
 #lcd{max-width:640px;min-height:384px;margin:12px auto;background:#101820;color:#eef4f7;border:12px solid #05080a;border-radius:10px;padding:16px;display:flex;flex-direction:column}
@@ -88,15 +88,15 @@ main.using #stage{height:300px;min-height:0}
 
 <section id="wiring" hidden>
   <p><strong>Unplug the Pi before you connect or move any wire.</strong> Click Show to highlight one connection in the 3D model.</p>
-  <h2>Raspberry Pi pins 1 to 14</h2>
-  <p class="soft">Pin 1 is at the microSD card end, on the inner row. Pin 2 is beside it, nearest the board's edge.</p>
+  <h2>Raspberry Pi pins 1 to 26</h2>
+  <p class="soft">Pin 1 is at the microSD card end, on the inner row. Pin 2 is beside it, nearest the board's edge. Scroll sideways to see them all.</p>
   <div class="scroll"><div id="pins"></div></div>
   <h2>Every connection</h2>
   <div class="scroll"><table><thead><tr><th>Wire</th><th>From</th><th>To</th><th></th></tr></thead><tbody id="wires"></tbody></table></div>
   <p>The sensor's sixth pin, INT, stays empty.</p>
   <h2>How the LED resistors connect</h2>
-  <p>Each color needs its own 330 ohm resistor in line: <strong>Pi pin → resistor → LED color leg</strong>. The LED's longest leg is the shared ground and goes straight to pin 14. A resistor works in either direction.</p>
-  <p>Red on alone is red, green on alone is green, and both together make yellow. The blue leg isn't used, so cover it so it can't touch anything.</p>
+  <p>Each LED needs its own 220 ohm resistor in line: <strong>Pi pin → resistor → LED long leg</strong>. The short leg goes straight to a ground pin. A resistor works in either direction, but an LED does not. If one won't light, check that its long leg is on the resistor side.</p>
+  <p>Only one LED is on at a time: red is not started, yellow is processing, and green is finished.</p>
   <h2>Before connecting battery power</h2>
   <p>Have a teacher or experienced adult check the fuse, switch and converter. Measure the converter's output first. It should be close to 5.1 V before it ever touches the Pi. The power switch goes on the red wire after the fuse, and must be rated for at least 3 A DC. Never use wall power and battery power at the same time.</p>
 </section>
@@ -138,22 +138,23 @@ main.using #stage{height:300px;min-height:0}
 <section id="checks" hidden>
   <h2>Checked against official specs</h2>
   <div class="scroll"><table><thead><tr><th>Part</th><th>What the spec says</th><th>Result</th></tr></thead><tbody>
-    <tr><td>Power</td><td>Pi board about 0.6 A, screen 2 W (0.4 A), fan about 0.06 A</td><td>About 1.1 A. A real 5 V 3 A converter has room to spare.</td></tr>
-    <tr><td>Screen on Pi USB</td><td>The Pi allows 1.2 A for all USB devices</td><td>Fine at 0.4 A.</td></tr>
+    <tr><td>Power</td><td>Pi board about 0.6 A, screen up to 0.34 A at 3.3 V, CanaKit fan 0.12 A</td><td>About 1 A at 5 V. The 3 A converter has room to spare.</td></tr>
+    <tr><td>Screen and Pi</td><td>The Hosyond manual lists the Pi 4B</td><td>Matches. No driver needed.</td></tr>
     <tr><td>AA batteries</td><td>Energizer E91: about 1,500 mAh at 500 mA</td><td>Estimated 1.5 to 2 hours. Must be timed.</td></tr>
-    <tr><td>Screen ports</td><td>HDMI and touch are on the scanner side</td><td>Fixed: the scanner is lower and the cables moved.</td></tr>
+    <tr><td>Screen cable</td><td>10 cm and 5 cm ribbons are in the box</td><td>One ribbon replaces the HDMI and USB cables.</td></tr>
+    <tr><td>Converter</td><td>8 to 32 V in, 5 V 3 A out, USB-C plug</td><td>Works with 8 AA batteries (about 12 V) until they drop near 8 V.</td></tr>
     <tr><td>Sensor distance</td><td>Waveshare recommends 2 mm</td><td>Fixed: it was 10 mm.</td></tr>
     <tr><td>Sensor position</td><td>The color chip is near one end of the board</td><td>Fixed: the chip is now over the pad.</td></tr>
     <tr><td>Sensor light</td><td>Has its own control pin</td><td>Fixed: added a wire to pin 12.</td></tr>
     <tr><td>Glucose pad</td><td>Teco: glucose oxidase and peroxidase, 100 mg/dL sensitivity</td><td>A real enzyme biosensor. Use samples above 100 mg/dL.</td></tr>
     <tr><td>Protein pad</td><td>Comes on every URS-2P strip</td><td>Not used. Ignore it.</td></tr>
   </tbody></table></div>
-  <p class="soft">Not confirmed: the exact strip size, pad order and read times for URS-2P, and any converter, switch, fuse or battery holder, because no exact model has been chosen.</p>
+  <p class="soft">Not confirmed: the exact strip size, pad order and read times for URS-2P, the screen's screw hole spacing, and the battery holder's real size. Measure these when they arrive.</p>
   <h2>Should work as planned</h2>
   <ul>
-    <li><strong>Pins:</strong> the sensor, LED and fan each have their own pins, with no overlaps.</li>
+    <li><strong>Pins:</strong> the sensor, LEDs and fan each have their own pins, with no overlaps.</li>
     <li><strong>Voltage:</strong> the sensor uses the Pi's 3.3 V, so its signals are safe for the Pi.</li>
-    <li><strong>LED:</strong> 330 ohm resistors keep the current to about 4 mA per color, which a Pi pin can handle.</li>
+    <li><strong>LED:</strong> 220 ohm resistors keep each LED to about 6 mA or less, which a Pi pin can handle.</li>
     <li><strong>Tray:</strong> 66 mm long, so it slides in fully without hitting the scanner's back wall. It has one stop.</li>
     <li><strong>Timing:</strong> the timer starts as you dip, so every strip is read at the same age.</li>
   </ul>
@@ -165,7 +166,7 @@ main.using #stage{height:300px;min-height:0}
     <tr><td>Same strip scanned 5 times in a row</td><td>Nearly the same color numbers</td><td>Block stray light and stop the tray from wobbling.</td></tr>
     <tr><td>Dry strips against zero-glucose strips</td><td>The model tells them apart</td><td>Ask the user to confirm that they dipped it.</td></tr>
     <tr><td>Strips the model has never seen</td><td>At least 14 of 16 correct</td><td>Use three levels instead of four.</td></tr>
-    <tr><td>Screen plugs and cables</td><td>Fit with the case closed</td><td>Use right-angle adapters or a deeper case.</td></tr>
+    <tr><td>Screen ribbon</td><td>Reaches the Pi without pulling or sharp folds</td><td>Mount the Pi on the back of the screen.</td></tr>
     <tr><td>Turning on without a keyboard</td><td>The program opens by itself</td><td>Fix the startup setting before the event.</td></tr>
   </tbody></table></div>
   <h2>Backup plan</h2>
@@ -183,20 +184,20 @@ const LAYERS = ['Case', 'Screen', 'Electronics', 'Scanner and strip', 'Cooling',
 // name, short label, layer, size, where, check, pull-apart direction [right, up, forward]
 const PARTS = {
   case: ['Case', '', 0, '190 × 130 × 100 mm (7.5 × 5.1 × 3.9 in), walls 3 mm', 'The outer shell. The front leans back 35 mm.', 'Check that it fits the printer.', [0,0,0]],
-  screen: ['Waveshare 5-inch touchscreen (H) V4', 'Screen', 1, 'Board 121 × 89.48 mm, visible area 108 × 64.8 mm, screw holes 115 × 84 mm apart', 'Front left. Its HDMI and touch ports are on the right edge, seen from the front, so the plugs pass above the scanner.', 'Turn on the backlight switch on its back before closing the case. Measure your plugs: this leaves about 58 mm.', [0,0,90]],
-  pi: ['Raspberry Pi 4 Model B', 'Raspberry Pi', 2, '85 × 56 mm', 'On the base behind the screen, on 5 mm standoffs. USB faces left. HDMI and power face the back.', 'Use the official Raspberry Pi drawing for the screw holes.', [0,0,0]],
-  led: ['RGB status LED', 'LED', 2, '5 mm, common cathode', 'Front right, near the top. Red is not started, yellow is processing, green is finished.', 'Test which leg is which color before soldering.', [40,20,90]],
-  resistors: ['330 ohm resistors', 'Resistors', 2, 'Two, about 6 mm long', 'In line between the Pi and the red and green LED legs. They limit the current.', 'Cover the bare metal with heat-shrink tubing.', [40,60,40]],
+  screen: ['Hosyond 5-inch DSI touchscreen', 'Screen', 1, 'About 121 × 78 mm, 800 × 480 pixels. The picture area is drawn as 108 × 65 mm', 'Front left. One flat ribbon cable goes from its back to the Pi. It needs no HDMI or USB cable.', 'Measure the real screen and its screw holes before printing the front. The hole spacing is not confirmed.', [0,0,90]],
+  pi: ['Raspberry Pi 4 Model B', 'Raspberry Pi', 2, '85 × 56 mm', 'On the base behind the screen, on 5 mm standoffs. USB faces left. Power faces the back.', 'Use the official Raspberry Pi drawing for the screw holes. Check that the 10 cm ribbon reaches the screen. If not, screw the Pi to the back of the screen, as its manual shows.', [0,0,0]],
+  led: ['Three status LEDs', 'LEDs', 2, '5 mm each, set 10 mm apart', 'Front right, near the top. Red is not started, yellow is processing, green is finished.', 'Measure one real LED so the three holes fit. Do not trim the legs until you have marked the long one.', [40,20,90]],
+  resistors: ['220 ohm resistors', 'Resistors', 2, 'Three, about 6 mm long', 'In line between the Pi and the long leg of each LED. They limit the current.', 'Cover the bare metal with heat-shrink tubing.', [40,60,40]],
   sensor: ['Waveshare TCS34725 color sensor', 'Sensor', 2, '27 × 20 mm, screw holes 16 mm apart', 'Inside the scanner, facing down, 2 mm above the test pad. The color chip is near one end of the board, and that end goes over the strip.', 'Waveshare recommends a 2 mm distance. Make the mount adjustable.', [40,75,0]],
-  scanner: ['Scanner box', 'Scanner', 3, '50 wide × 60 deep × 25 mm high, including the entry', 'Front right on the base, low enough for the HDMI plug to pass over it. Matte black and sealed, with no vents.', 'The sensor plug exits through a slot on the left. Cover the gap with black tape.', [70,0,0]],
+  scanner: ['Scanner box', 'Scanner', 3, '50 wide × 60 deep × 25 mm high, including the entry', 'Front right on the base, below the LEDs and power switch. Matte black and sealed, with no vents.', 'The sensor plug exits through a slot on the left. Cover the gap with black tape.', [70,0,0]],
   tray: ['Strip tray', 'Tray', 3, '25 wide × 66 long × 4 mm thick', 'Slides in from the front. It has one stop, which puts the glucose pad under the sensor.', 'Print a small test piece first.', [70,0,70]],
   strip: ['Test strip', 'Test strip', 3, 'Drawn as 108 × 10 mm with 10 mm pads, based on a similar Teco strip', 'Sits in the tray with the pads under the sensor. It is dipped and blotted outside the device.', 'Measure a real URS-2P strip and check the pad order.', [70,25,90]],
   fan: ['CanaKit fan', 'Fan', 4, '30 × 30 mm, drawn 7 mm thick', 'High on the back wall, blowing outward.', 'Measure its thickness.', [0,30,-55]],
   vents: ['Air vents', '', 4, 'Slots 2.5 mm wide and 17 mm tall', 'Low on the left wall. Air crosses the Pi and leaves through the fan.', 'Keep vents away from the scanner.', [-60,0,0]],
-  battery: ['8 AA battery holder', 'AA batteries', 6, 'Drawn as 64 tall × 58 deep × 32 mm wide, double-sided, wired in series', 'Standing upright inside the case, behind the scanner.', 'Measure the holder. Bring spare batteries and time a full run.', [60,0,-60]],
-  converter: ['5 V converter', '5 V converter', 6, 'Drawn as 35 × 25 × 15 mm', 'Inside, above the batteries. It turns about 12 V into the 5 V the Pi needs.', 'Buy one rated for the Pi and screen together, that accepts anything from about 6 V up to more than 15 V.', [60,60,-60]],
-  fuse: ['Fuse', 'Fuse', 6, 'Drawn as 16 mm long', 'Inside, on the red battery wire, before the switch.', 'Have an adult pick the fuse rating.', [60,60,-30]],
-  switch: ['Power switch', 'Power switch', 6, 'On/off rocker, drawn with a 19 × 13 mm opening', 'On the right side of the case, above the scanner. It cuts the red battery wire.', 'Tap Shut down on the screen first, then switch it off. Measure the switch before cutting the hole.', [130,0,0]],
+  battery: ['LampVPath 8 AA battery holder', 'AA batteries', 6, 'About 57 × 63 × 29 mm, double-sided, wired in series', 'Standing upright inside the case, behind the scanner.', 'Measure the holder. Bring spare batteries and time a full run.', [60,0,-60]],
+  converter: ['Envistia 5 V 3 A converter', '5 V converter', 6, '46 × 27 × 14 mm, with a 30 cm USB-C cable', 'Inside, above the batteries. It takes 8 to 32 V and gives the Pi 5 V.', 'Measure its output before connecting the Pi. It turns off if the batteries drop below about 8 V.', [60,60,-60]],
+  fuse: ['2 A fuse and holder', 'Fuse', 6, 'Glass fuse 5 × 20 mm, inside a screw-together holder', 'Inside, on the red battery wire, before the switch.', 'Use a 2 A fuse from the kit, not a bigger one. Have an adult check it.', [60,60,-30]],
+  switch: ['Nilight power switch', 'Power switch', 6, 'On/off rocker, needs a 19.2 × 13.2 mm hole', 'On the right side of the case, above the scanner. It cuts the red battery wire.', 'Tap Shut down on the screen first, then switch it off. Measure the switch before cutting the hole.', [130,0,0]],
   bottles: ['Sample bottles A, B and C', 'Samples A, B, C', 7, 'Three, drawn as 24 mm wide × 62 mm tall', 'Beside the case, never above the electronics. Each holds a fake sample.', 'Measure your bottles if you print a rack.', [-90,0,0]],
   stripjar: ['Teco Diagnostics URS-2P strip bottle', 'URS-2P strips', 7, 'Drawn as 40 mm wide × 115 mm tall', 'Beside the samples. Keep it tightly closed because moisture ruins strips.', 'Use the color chart and read times on this bottle. Use the strips within 90 days of opening it.', [-90,0,0]]
 };
@@ -218,19 +219,21 @@ const WIRES = [
   ['Sensor data', '#3b82d0', 'Sensor SDA', 'Pi pin 3 (GPIO 2)', 3],
   ['Sensor clock', '#e0b020', 'Sensor SCL', 'Pi pin 5 (GPIO 3)', 5],
   ['Sensor ground', '#555b60', 'Sensor GND', 'Pi pin 9 (ground)', 9],
-  ['LED red', '#c2273a', 'LED red leg, through a 330 ohm resistor', 'Pi pin 11 (GPIO 17)', 11],
-  ['LED green', '#2f9e55', 'LED green leg, through a 330 ohm resistor', 'Pi pin 13 (GPIO 27)', 13],
-  ['LED ground', '#6b7278', 'LED longest leg', 'Pi pin 14 (ground)', 14],
+  ['LED red', '#c2273a', 'Red LED long leg, through a 220 ohm resistor', 'Pi pin 11 (GPIO 17)', 11],
+  ['LED green', '#2f9e55', 'Green LED long leg, through a 220 ohm resistor', 'Pi pin 13 (GPIO 27)', 13],
+  ['LED red ground', '#6b7278', 'Red LED short leg', 'Pi pin 14 (ground)', 14],
   ['Fan power', '#d9622b', 'Fan red wire', 'Pi pin 4 (5 V)', 4],
   ['Fan ground', '#3f454a', 'Fan black wire', 'Pi pin 6 (ground)', 6],
-  ['HDMI cable', '#7a4fc0', 'Screen HDMI', 'Pi micro-HDMI port beside the power port'],
-  ['Touch cable', '#1d9aa0', 'Screen touch USB', 'Any Pi USB-A port. Also powers the screen'],
+  ['Screen ribbon', '#7a4fc0', 'Screen DSI connector', 'Pi DISPLAY connector, near the microSD end. Carries picture, touch and power'],
   ['Battery positive', '#e04a3f', 'Battery red wire, through the fuse and switch', 'Converter input +'],
   ['Battery negative', '#3f454a', 'Battery black wire', 'Converter input −'],
   ['Pi power', '#9aa3a9', 'Converter 5 V output', 'Pi USB-C power port'],
-  ['Sensor light', '#d98cc0', 'Sensor LED pin', 'Pi pin 12 (GPIO 18)', 12]
+  ['Sensor light', '#d98cc0', 'Sensor LED pin', 'Pi pin 12 (GPIO 18)', 12],
+  ['LED yellow', '#e6c229', 'Yellow LED long leg, through a 220 ohm resistor', 'Pi pin 15 (GPIO 22)', 15],
+  ['LED green ground', '#6b7278', 'Green LED short leg', 'Pi pin 20 (ground)', 20],
+  ['LED yellow ground', '#6b7278', 'Yellow LED short leg', 'Pi pin 25 (ground)', 25]
 ];
-const PINS = ['3.3 V','5 V','GPIO 2 SDA','5 V','GPIO 3 SCL','Ground','GPIO 4','GPIO 14','Ground','GPIO 15','GPIO 17','GPIO 18','GPIO 27','Ground'];
+const PINS = ['3.3 V','5 V','GPIO 2 SDA','5 V','GPIO 3 SCL','Ground','GPIO 4','GPIO 14','Ground','GPIO 15','GPIO 17','GPIO 18','GPIO 27','Ground','GPIO 22','GPIO 23','3.3 V','GPIO 24','GPIO 10','Ground','GPIO 9','GPIO 25','GPIO 11','GPIO 8','Ground','GPIO 7'];
 
 /* ---------- Page state ---------- */
 let sel = 'pi', wire = -1, scene3d = null;
@@ -255,7 +258,7 @@ function pick(id) {
 function pickWire(i) {
   wire = wire === i ? -1 : i;
   on[5] = true;
-  if (i > 10 && i < 14) on[6] = true;
+  if (i > 9 && i < 13) on[6] = true;
   $('explode').value = 0;
   syncLayers(); syncWires();
   if (scene3d && wire >= 0) { scene3d.focusWire(wire); $('stage').scrollIntoView({block: 'nearest'}); }
@@ -290,7 +293,7 @@ WIRES.forEach((w, i) => {
   $('wires').append(tr);
 });
 [0, 1].forEach(r => {                       // inner row (odd pins), then outer row (even pins)
-  for (let c = 0; c < 7; c++) {
+  for (let c = 0; c < 13; c++) {
     const n = c * 2 + 1 + r, w = WIRES.find(x => x[4] === n), d = el('div');
     d.append(el('strong', 'Pin ' + n), el('br'), PINS[n - 1], el('br'), w ? w[0] : 'empty');
     if (w) d.className = 'used';
@@ -519,12 +522,10 @@ function build3d() {
 
 
   // Screen, with a picture that follows the demo
-  onFront('screen', new T.BoxGeometry(121, 89.5, 8), 68.5, 53, -2, 0x15191c);
+  onFront('screen', new T.BoxGeometry(121, 78, 8), 68.5, 53, -2, 0x15191c);
   const cv = document.createElement('canvas'); cv.width = 800; cv.height = 480;
   const tex = new T.CanvasTexture(cv);
-  const face = onFront('screen', new T.PlaneGeometry(108, 64.8), 68.5, 55.4, 2.3, 0xffffff);
-  onFront('screen', new T.BoxGeometry(38, 20, 11), 148, 48.1, -9, 0x24292d);
-  onFront('screen', new T.BoxGeometry(28, 11, 8), 143, 65.5, -8.5, 0x24292d);
+  const face = onFront('screen', new T.PlaneGeometry(108, 64.8), 68.5, 53, 2.3, 0xffffff);
   face.material = new T.MeshBasicMaterial({map: tex});
 
   // Raspberry Pi
@@ -535,19 +536,21 @@ function build3d() {
   box('pi', 36, 77, 9.6, 17, 13, 16, 0x9fa8ae);
   box('pi', 86, 58, 9.6, 15, 15, 2.4, 0x737c82);
   box('pi', 107.3, 88, 9.6, 9, 7, 3.2, 0xb8bfc4);
+  box('pi', 117.5, 55, 9.6, 3, 22, 5.5, 0xf2f2ee);
   box('pi', 93.5, 88, 9.6, 7, 7, 3.2, 0xb8bfc4);
   box('pi', 80, 88, 9.6, 7, 7, 3.2, 0xb8bfc4);
   box('pi', 65.1, 39, 9.6, 50.8, 5.1, 2.5, 0x16191b);
   const pin = n => [123 - 8.4 - Math.floor((n - 1) / 2) * 2.54, n % 2 ? 42.8 : 40.2, 17];
   for (let n = 1; n <= 40; n++) { const [x, y] = pin(n); box('pi', x - .35, y - .35, 12, .7, .7, 6, 0xe0c25a); }
 
-  // LED and resistors
-  const bulb = onFront('led', new T.SphereGeometry(3, 24, 16), 159.5, 88, 1.5, 0xe03030);
+  // LEDs (red, yellow, green) and resistors
+  const LEDX = {red: 149.5, yellow: 159.5, green: 169.5}, LEDC = {red: 0xe03030, yellow: 0xf0c020, green: 0x30b050}, bulbs = {};
+  Object.keys(LEDX).forEach(k => bulbs[k] = onFront('led', new T.SphereGeometry(2.5, 24, 16), LEDX[k], 88, 1.5, 0x454b50));
   const tube = (pts, r) => new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, 'centripetal'), 70, r, 8);
-  const leg = i => F(156.8 + i * 1.8, 88, -11);
-  for (let i = 0; i < 4; i++) add('led', tube([F(156.8 + i * 1.8, 88, 0), leg(i)], .35), 0xb8bfc4);
-  const rA = [P(151, 50, 72), P(151, 57, 66)], rB = [P(166, 50, 72), P(166, 57, 66)];
-  [rA, rB].forEach(([a, b]) => {
+  const leg = (k, s) => F(LEDX[k] + s * 1.27, 88, -11);   // s: -1 long leg, 1 short leg
+  Object.keys(LEDX).forEach(k => [-1, 1].forEach(s => add('led', tube([F(LEDX[k] + s * 1.27, 88, 0), leg(k, s)], .35), 0xb8bfc4)));
+  const [rA, rY, rB] = [148, 157, 166].map(x => [P(x, 50, 72), P(x, 57, 66)]);
+  [rA, rY, rB].forEach(([a, b]) => {
     const m = add('resistors', new T.CylinderGeometry(1.5, 1.5, a.distanceTo(b), 14), 0xd9bd8b);
     m.position.copy(a).lerp(b, .5);
     m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize());
@@ -578,9 +581,9 @@ function build3d() {
     const m = add('battery', new T.CylinderGeometry(7.2, 7.2, 50.5, 24), 0xc98a2b);
     m.rotation.x = Math.PI / 2; m.position.copy(P(x, 95, 11.5 + r * 15.6));
   } });
-  outline(box('converter', 146, 96, 70, 35, 25, 15, 0x3a4a8c));
-  const fuse = add('fuse', new T.CylinderGeometry(2.5, 2.5, 16, 18), 0xdde4e8);
-  fuse.rotation.x = Math.PI / 2; fuse.position.copy(P(150, 80, 73));
+  outline(box('converter', 140, 96, 70, 46, 27, 14, 0x3a4a8c));
+  const fuse = add('fuse', new T.CylinderGeometry(4.5, 4.5, 28, 18), 0x2a2f33);
+  fuse.rotation.x = Math.PI / 2; fuse.position.copy(P(150, 79, 73));
   box('switch', 172, 72, 75, 15, 19, 13, 0x1d2225);
   box('switch', 189.6, 70.5, 73.5, 1.4, 22, 16, 0x1d2225);
   box('switch', 191, 74, 76, 2.5, 15, 11, 0xd03a3a);
@@ -618,20 +621,22 @@ function build3d() {
   const fromSensor = (i, n, k) => [sens(i), P(128, 41 - i * 3, 15 + k), above(n, 30 + k), pp(n)];
   const paths = [
     fromSensor(0, 1, 0), fromSensor(2, 3, 2), fromSensor(3, 5, 4), fromSensor(1, 9, 6),
-    [leg(0), rA[0], rA[1], P(140, 62, 57), above(11, 44), pp(11)],
-    [leg(2), rB[0], rB[1], P(142, 66, 59), above(13, 46), pp(13)],
-    [leg(1), P(158, 55, 68), P(138, 68, 61), above(14, 48), pp(14)],
+    [leg('red', -1), rA[0], rA[1], P(140, 62, 57), above(11, 44), pp(11)],
+    [leg('green', -1), rB[0], rB[1], P(142, 66, 59), above(13, 46), pp(13)],
+    [leg('red', 1), P(152.5, 55, 68), P(138, 68, 61), above(14, 48), pp(14)],
     [P(100, 119, 60), P(112, 95, 48), above(4, 36), pp(4)],
     [P(97, 119, 60), P(106, 92, 50), above(6, 38), pp(6)],
-    [F(167, 48.1, -9), P(177, 32, 45), P(172, 50, 51), P(146, 60, 50), P(118, 96, 40), P(98, 120, 18), P(97, 95, 11.5)],
-    [F(157, 65.5, -8.5), P(168, 36, 60), P(160, 56, 59), P(125, 68, 50), P(60, 88, 42), P(16, 90, 34), P(14, 84, 19), P(37, 83.5, 17)],
+    [F(100, 45, -6), P(112, 45, 38), P(120, 60, 28), P(119, 66, 15)],
     [P(160, 70, 66), P(150, 70, 73), P(150, 90, 73), P(160, 91, 80), P(172, 82, 81), P(169, 91, 86), P(165, 97, 82)],
     [P(176, 70, 66), P(168, 80, 70), P(158, 91, 73), P(155, 97, 76)],
-    [P(146, 108, 77), P(132, 112, 66), P(114, 119, 34), P(111.8, 118, 14), P(111.8, 95, 11.5)],
-    fromSensor(5, 12, 8)
+    [P(140, 108, 77), P(130, 112, 66), P(114, 119, 34), P(111.8, 118, 14), P(111.8, 95, 11.5)],
+    fromSensor(5, 12, 8),
+    [leg('yellow', -1), rY[0], rY[1], P(141, 64, 63), above(15, 50), pp(15)],
+    [leg('green', 1), P(170.5, 55, 70), P(140, 70, 65), above(20, 52), pp(20)],
+    [leg('yellow', 1), P(161.5, 55, 70), P(139, 72, 67), above(25, 54), pp(25)]
   ];
   paths.forEach((pts, i) => {
-    const thick = i === 9 || i === 10 || i === 13;
+    const thick = i === 9 || i === 12;
     const m = new T.Mesh(tube(pts, thick ? 2 : .8), new T.MeshLambertMaterial({color: WIRES[i][1], transparent: true}));
     m.userData = {wire: i};
     scene.add(m); wireMeshes.push(m);
@@ -680,14 +685,14 @@ function build3d() {
     dipped.visible = using && st === 'wet';
     Object.keys(caps).forEach(k => caps[k].visible = !(dipped.visible && sim.bottle === k));
     if (dipped.visible) dipped.position.copy(P(-35, -5 + 'ABC'.indexOf(sim.bottle) * 36, 22));
-    bulb.material.emissive.setHex(bulb.material.color.getHex()).multiplyScalar(.55);
+    Object.values(bulbs).forEach(b => b.material.emissive.setHex(b.material.color.getHex() === 0x454b50 ? 0 : b.material.color.getHex()).multiplyScalar(.55));
     shell.forEach(([m, base, v]) => {
       m.position.copy(base).addScaledVector(v, e);
       m.material.opacity = solid ? 1 : .16; m.material.transparent = !solid; m.material.depthWrite = solid;
       m.userData.glass = !solid; m.material.needsUpdate = true;
     });
     wireMeshes.forEach((m, i) => {
-      m.visible = on[5] && e < .01 && (i < 11 || i === 14 || on[6]);
+      m.visible = on[5] && e < .01 && (i < 11 || i >= 14 || on[6]);
       m.material.opacity = wire < 0 || wire === i ? 1 : .1;
       m.material.emissive.setHex(wire === i ? 0x555555 : 0);
     });
@@ -748,7 +753,7 @@ function build3d() {
 
   function deviceState(led, text, g) {
     const c = {red: '#e03030', yellow: '#f0c020', green: '#30b050', off: '#454b50'}[led], x = cv.getContext('2d');
-    bulb.material.color.set(c);
+    Object.keys(bulbs).forEach(k => bulbs[k].material.color.setHex(k === led ? LEDC[k] : 0x454b50));
     if (g) { padG.material.color.setRGB(...g.map(v => v * 2)); }
     x.fillStyle = '#101820'; x.fillRect(0, 0, 800, 480);
     if (led === 'off') { x.fillStyle = '#05080a'; x.fillRect(0, 0, 800, 480); tex.needsUpdate = true; update(); return; }
