@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEPHRON 3D build guide</title>
+<style>
+:root{--bg:#fff;--text:#1d2226;--soft:#59636b;--line:#a5afb6;--part:#fff;--stage:#e9edef;--blue:#d9eafa;--blueT:#0c447c;--amber:#faeac8;--amberT:#633806;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#15191c;--text:#edf1f3;--soft:#a9b4bb;--line:#59646c;--part:#262d32;--stage:#20262a;--blue:#0c447c;--blueT:#d9eafa;--amber:#633806;--amberT:#faeac8}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:24px 16px 56px}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:20px;margin:20px 0 6px}
+p{margin:0 0 8px}
+.soft{color:var(--soft);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0}
+button{font:inherit;padding:7px 13px;border:1px solid var(--line);border-radius:6px;background:var(--part);color:var(--text);cursor:pointer}
+button[aria-pressed=true]{background:var(--blue);color:var(--blueT);border-color:var(--blueT)}
+button:disabled{opacity:.5;cursor:default}
+label{display:inline-flex;gap:6px;align-items:center;font-size:14px}
+:focus-visible{outline:3px solid var(--blueT);outline-offset:2px}
+#stage{position:relative;height:min(60vh,500px);min-height:340px;background:var(--stage);border-radius:8px;overflow:hidden;touch-action:pan-y;cursor:grab}
+#stage canvas{display:block}
+.tag{position:absolute;left:0;top:0;padding:1px 6px;border-radius:4px;background:var(--part);color:var(--text);font-size:12px;white-space:nowrap;pointer-events:none}
+.tag.on{background:var(--blueT);color:var(--bg);z-index:2}
+#msg{padding:24px}
+#tabs{border-bottom:1px solid var(--line);padding-bottom:12px}
+#info{border-left:4px solid var(--blueT);padding:2px 0 2px 14px;min-height:112px}
+#info h2{margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+td button{padding:3px 9px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line);vertical-align:-2px;margin-right:6px}
+#pins{display:grid;grid-template-columns:repeat(7,minmax(74px,1fr));gap:4px;min-width:550px}
+#pins div{border:1px solid var(--line);border-radius:4px;padding:4px;text-align:center;font-size:12px;line-height:1.3}
+#pins .used{background:var(--blue);color:var(--blueT);border-color:var(--blueT)}
+#lcd{max-width:640px;min-height:384px;margin:12px auto;background:#101820;color:#eef4f7;border:12px solid #05080a;border-radius:10px;padding:16px;display:flex;flex-direction:column}
+#lcd nav{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+#lcd button{background:#22313d;color:#eef4f7;border-color:#4b6172;min-height:44px}
+#lcd button[aria-pressed=true]{background:#b9ddf7;color:#0b2740}
+#lcd h3{margin:0 0 8px;font-size:20px}
+#lcd p{margin:0 0 8px;font-size:15px}
+#lcd .muted{color:#a9bac6;font-size:13px}
+#lcd section{flex:1}
+.res{display:grid;gap:10px;margin-bottom:10px}
+.res div{border:1px solid #4b6172;border-radius:6px;padding:10px}
+.res b{display:block;font-size:22px}
+progress{width:100%;height:18px}
+select{font:inherit;padding:8px;max-width:100%}
+main.using #views,main.using #layers,main.using .controls{display:none}
+main.using #stage{height:300px;min-height:0}
+#hint{background:var(--amber);color:var(--amberT);border-radius:6px;padding:10px 14px;margin:14px 0 0;min-height:44px}
+#bench .nextb{background:var(--amber);color:var(--amberT);border-color:var(--amberT)}
+#lcd.dark{align-items:center;justify-content:center}
+#lcd.dark nav,#lcd.dark section{display:none}
+#lcd:not(.dark) #darkText{display:none}
+#about{border-left:4px solid var(--blueT);padding:2px 0 2px 14px;margin:12px 0}
+#about h2{margin:0}
+#clock{font-size:34px;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>NEPHRON 3D build guide</h1>
+<p class="soft">Planning draft in millimeters. Drag to spin it and click a part to learn about it. Measure the real parts before printing.</p>
+
+<div class="row" id="tabs" role="group" aria-label="Guide section">
+  <button data-tab="demo">Use it</button><button data-tab="parts">Parts</button><button data-tab="wiring">Wiring</button><button data-tab="checks">Will it work?</button>
+</div>
+
+<div class="row" id="views" role="group" aria-label="Camera view"></div>
+<div id="stage"><p id="msg">Loading the 3D model. It needs an internet connection the first time.</p></div>
+<div class="row controls">
+  <label>Pull apart <input id="explode" type="range" min="0" max="100" value="0"></label>
+  <label><input id="solid" type="checkbox"> Solid case</label>
+  <label><input id="names" type="checkbox" checked> Names</label>
+</div>
+<div class="row" id="layers" role="group" aria-label="Layers"></div>
+
+<section id="parts">
+  <div class="row"><button id="prev">Previous part</button><button id="next">Next part</button><span id="count" class="soft"></span></div>
+  <div id="info" aria-live="polite" aria-atomic="true"><h2 id="nm"></h2><p id="ab"></p><p id="sz"></p><p id="wh"></p><p id="ck" class="soft"></p></div>
+  <div class="row" id="list" role="group" aria-label="All parts"></div>
+</section>
+
+<section id="wiring" hidden>
+  <p><strong>Unplug the Pi before you connect or move any wire.</strong> Click Show to highlight one connection in the 3D model.</p>
+  <h2>Raspberry Pi pins 1 to 14</h2>
+  <p class="soft">Pin 1 is at the microSD card end, on the inner row. Pin 2 is beside it, nearest the board's edge.</p>
+  <div class="scroll"><div id="pins"></div></div>
+  <h2>Every connection</h2>
+  <div class="scroll"><table><thead><tr><th>Wire</th><th>From</th><th>To</th><th></th></tr></thead><tbody id="wires"></tbody></table></div>
+  <p>The sensor's sixth pin, INT, stays empty.</p>
+  <h2>How the LED resistors connect</h2>
+  <p>Each color needs its own 330 ohm resistor in line: <strong>Pi pin → resistor → LED color leg</strong>. The LED's longest leg is the shared ground and goes straight to pin 14. A resistor works in either direction.</p>
+  <p>Red on alone is red, green on alone is green, and both together make yellow. The blue leg isn't used, so cover it so it can't touch anything.</p>
+  <h2>Before connecting battery power</h2>
+  <p>Have a teacher or experienced adult check the fuse, switch and converter. Measure the converter's output first. It should be close to 5.1 V before it ever touches the Pi. The power switch goes on the red wire after the fuse, and must be rated for at least 3 A DC. Never use wall power and battery power at the same time.</p>
+</section>
+
+<section id="demo" hidden>
+  <p id="hint" aria-live="polite"></p>
+  <div class="row" id="bench" role="group" aria-label="Things you do by hand">
+    <button data-act="power">Power switch</button><button data-act="jar">Open strip bottle</button><button data-act="strip">Take a new strip</button><button data-act="A">Dip in A (0 g)</button><button data-act="B">Dip in B (0.5 g dextrose)</button><button data-act="C">Dip in C (1 g dextrose)</button><button data-act="blot">Blot</button><button data-act="insert">Slide in</button><button data-act="crooked">Slide in crooked</button>
+  </div>
+  <div class="row" id="ask" role="group" aria-label="What is this?"><span>What is this?</span><button data-about="stripjar">Strip bottle</button><button data-about="A">Sample A</button><button data-about="B">Sample B</button><button data-about="C">Sample C</button></div>
+  <div id="about" aria-live="polite" aria-atomic="true" hidden><h2 id="abName"></h2><p id="abText"></p></div>
+  <p class="soft">You can also click the switch, bottles, strip and tray in the 3D model. All patients, colors and training scans are made up. Time is sped up.</p>
+  <div id="lcd" class="dark">
+    <p id="darkText">Screen is off</p>
+    <nav id="pages" aria-label="Screen pages"><button data-page="case">Patient</button><button data-page="scan">Scan</button><button data-page="result">Results</button><button data-page="how">How it works</button><button data-page="off">Shut down</button></nav>
+    <section id="p-case"><h3>Fictional patient</h3><div class="row" id="cases"></div><p id="caseText"></p><p class="muted">Patient details never change the strip reading.</p></section>
+    <section id="p-scan" hidden><h3>Scan strip</h3><p id="scanText"></p><p id="clock">0 s</p><progress id="bar" max="30" value="0" aria-label="Scan progress"></progress><div class="row"><button id="start">Start and dip</button></div><p class="muted">Read at 30 seconds, based on a similar Teco strip. Use the glucose time on your bottle.</p></section>
+    <section id="p-result" hidden><h3 id="resTitle" aria-live="polite">No scan yet</h3><div class="res"><div>Glucose<b id="gLevel">--</b><span class="muted" id="gVote"></span></div></div><p id="context"></p><p class="muted">Educational demo. This cannot diagnose anyone.</p></section>
+    <section id="p-off" hidden><h3>Safe shutdown</h3><p id="offText" aria-live="polite">Do this before using the power switch. Turning the power off suddenly can damage the microSD card.</p><div class="row"><button id="off">Shut down the Pi</button></div></section>
+    <section id="p-how" hidden><h3>How it works</h3><p>1. The strip changes color.</p><p>2. The sensor measures that color.</p><p>3. A k-nearest neighbors model finds the 5 most similar training scans and lets them vote.</p><p>4. If the votes are split, or nothing is similar, it asks for a new strip.</p><p class="muted">Test accuracy: not measured yet. Fill this in with your own test strips.</p></section>
+  </div>
+  <h2>How much dextrose to mix</h2>
+  <div class="scroll"><table><thead><tr><th>Level</th><th>Glucose</th><th>How to make 100 mL</th></tr></thead><tbody>
+    <tr><td>None (sample A)</td><td>0 mg/dL</td><td>Distilled water only</td></tr>
+    <tr><td>Low</td><td>250 mg/dL</td><td>25 mL of High + 75 mL water (0.25 g dextrose)</td></tr>
+    <tr><td>Medium (sample B)</td><td>500 mg/dL</td><td>50 mL of High + 50 mL water (0.5 g dextrose)</td></tr>
+    <tr><td>High (sample C)</td><td>1,000 mg/dL</td><td>1 g dextrose, then add water up to 100 mL</td></tr>
+  </tbody></table></div>
+  <p>If the package says <strong>dextrose monohydrate</strong>, use 1.1 g instead of 1 g, because part of that powder is water. Low is only for training the model. Mix 100 mL, then fill the small bottles from it.</p>
+  <h2>What scikit-learn does here</h2>
+  <ul>
+    <li><strong>Glucose level:</strong> sorts the color into none, low, medium or high.</li>
+    <li><strong>Agreement:</strong> how many of the 5 closest training scans agree. This is not the chance of having a disease.</li>
+    <li><strong>Scan check:</strong> flags split votes, colors unlike anything in training, and dry strips. For that last one, scan about 8 unused strips and label them "dry".</li>
+  </ul>
+  <p>The patient message is a written rule, not AI. The accuracy score and mistake chart come from testing the real model on strips it has never seen.</p>
+</section>
+
+<section id="checks" hidden>
+  <h2>Checked against official specs</h2>
+  <div class="scroll"><table><thead><tr><th>Part</th><th>What the spec says</th><th>Result</th></tr></thead><tbody>
+    <tr><td>Power</td><td>Pi board about 0.6 A, screen 2 W (0.4 A), fan about 0.06 A</td><td>About 1.1 A. A real 5 V 3 A converter has room to spare.</td></tr>
+    <tr><td>Screen on Pi USB</td><td>The Pi allows 1.2 A for all USB devices</td><td>Fine at 0.4 A.</td></tr>
+    <tr><td>AA batteries</td><td>Energizer E91: about 1,500 mAh at 500 mA</td><td>Estimated 1.5 to 2 hours. Must be timed.</td></tr>
+    <tr><td>Screen ports</td><td>HDMI and touch are on the scanner side</td><td>Fixed: the scanner is lower and the cables moved.</td></tr>
+    <tr><td>Sensor distance</td><td>Waveshare recommends 2 mm</td><td>Fixed: it was 10 mm.</td></tr>
+    <tr><td>Sensor position</td><td>The color chip is near one end of the board</td><td>Fixed: the chip is now over the pad.</td></tr>
+    <tr><td>Sensor light</td><td>Has its own control pin</td><td>Fixed: added a wire to pin 12.</td></tr>
+    <tr><td>Glucose pad</td><td>Teco: glucose oxidase and peroxidase, 100 mg/dL sensitivity</td><td>A real enzyme biosensor. Use samples above 100 mg/dL.</td></tr>
+    <tr><td>Protein pad</td><td>Comes on every URS-2P strip</td><td>Not used. Ignore it.</td></tr>
+  </tbody></table></div>
+  <p class="soft">Not confirmed: the exact strip size, pad order and read times for URS-2P, and any converter, switch, fuse or battery holder, because no exact model has been chosen.</p>
+  <h2>Should work as planned</h2>
+  <ul>
+    <li><strong>Pins:</strong> the sensor, LED and fan each have their own pins, with no overlaps.</li>
+    <li><strong>Voltage:</strong> the sensor uses the Pi's 3.3 V, so its signals are safe for the Pi.</li>
+    <li><strong>LED:</strong> 330 ohm resistors keep the current to about 4 mA per color, which a Pi pin can handle.</li>
+    <li><strong>Tray:</strong> 66 mm long, so it slides in fully without hitting the scanner's back wall. It has one stop.</li>
+    <li><strong>Timing:</strong> the timer starts as you dip, so every strip is read at the same age.</li>
+  </ul>
+  <h2>Must be tested with the real parts</h2>
+  <div class="scroll"><table><thead><tr><th>Test</th><th>Pass</th><th>If it fails</th></tr></thead><tbody>
+    <tr><td>Converter output, before connecting the Pi</td><td>About 5.1 V</td><td>Do not connect it. Replace the converter.</td></tr>
+    <tr><td>Everything running on AA batteries</td><td>30 minutes with no low-voltage warning</td><td>Use lithium AA if allowed, or a bigger battery box.</td></tr>
+    <tr><td>Heat with the case closed</td><td>Pi stays under about 65 °C</td><td>Add vents or bigger heat sinks.</td></tr>
+    <tr><td>Same strip scanned 5 times in a row</td><td>Nearly the same color numbers</td><td>Block stray light and stop the tray from wobbling.</td></tr>
+    <tr><td>Dry strips against zero-glucose strips</td><td>The model tells them apart</td><td>Ask the user to confirm that they dipped it.</td></tr>
+    <tr><td>Strips the model has never seen</td><td>At least 14 of 16 correct</td><td>Use three levels instead of four.</td></tr>
+    <tr><td>Screen plugs and cables</td><td>Fit with the case closed</td><td>Use right-angle adapters or a deeper case.</td></tr>
+    <tr><td>Turning on without a keyboard</td><td>The program opens by itself</td><td>Fix the startup setting before the event.</td></tr>
+  </tbody></table></div>
+  <h2>Backup plan</h2>
+  <p>Bring spare AA sets, unused strips, a copy of the microSD card, and the color chart from the strip bottle. If the electronics fail, you can still read the strip by eye.</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
+
+/* ---------- Part and wire facts ---------- */
+const LAYERS = ['Case', 'Screen', 'Electronics', 'Scanner and strip', 'Cooling', 'Wires', 'Battery power', 'Samples'];
+// name, short label, layer, size, where, check, pull-apart direction [right, up, forward]
+const PARTS = {
+  case: ['Case', '', 0, '190 × 130 × 100 mm (7.5 × 5.1 × 3.9 in), walls 3 mm', 'The outer shell. The front leans back 35 mm.', 'Check that it fits the printer.', [0,0,0]],
+  screen: ['Waveshare 5-inch touchscreen (H) V4', 'Screen', 1, 'Board 121 × 89.48 mm, visible area 108 × 64.8 mm, screw holes 115 × 84 mm apart', 'Front left. Its HDMI and touch ports are on the right edge, seen from the front, so the plugs pass above the scanner.', 'Turn on the backlight switch on its back before closing the case. Measure your plugs: this leaves about 58 mm.', [0,0,90]],
+  pi: ['Raspberry Pi 4 Model B', 'Raspberry Pi', 2, '85 × 56 mm', 'On the base behind the screen, on 5 mm standoffs. USB faces left. HDMI and power face the back.', 'Use the official Raspberry Pi drawing for the screw holes.', [0,0,0]],
+  led: ['RGB status LED', 'LED', 2, '5 mm, common cathode', 'Front right, near the top. Red is not started, yellow is processing, green is finished.', 'Test which leg is which color before soldering.', [40,20,90]],
+  resistors: ['330 ohm resistors', 'Resistors', 2, 'Two, about 6 mm long', 'In line between the Pi and the red and green LED legs. They limit the current.', 'Cover the bare metal with heat-shrink tubing.', [40,60,40]],
+  sensor: ['Waveshare TCS34725 color sensor', 'Sensor', 2, '27 × 20 mm, screw holes 16 mm apart', 'Inside the scanner, facing down, 2 mm above the test pad. The color chip is near one end of the board, and that end goes over the strip.', 'Waveshare recommends a 2 mm distance. Make the mount adjustable.', [40,75,0]],
+  scanner: ['Scanner box', 'Scanner', 3, '50 wide × 60 deep × 25 mm high, including the entry', 'Front right on the base, low enough for the HDMI plug to pass over it. Matte black and sealed, with no vents.', 'The sensor plug exits through a slot on the left. Cover the gap with black tape.', [70,0,0]],
+  tray: ['Strip tray', 'Tray', 3, '25 wide × 66 long × 4 mm thick', 'Slides in from the front. It has one stop, which puts the glucose pad under the sensor.', 'Print a small test piece first.', [70,0,70]],
+  strip: ['Test strip', 'Test strip', 3, 'Drawn as 108 × 10 mm with 10 mm pads, based on a similar Teco strip', 'Sits in the tray with the pads under the sensor. It is dipped and blotted outside the device.', 'Measure a real URS-2P strip and check the pad order.', [70,25,90]],
+  fan: ['CanaKit fan', 'Fan', 4, '30 × 30 mm, drawn 7 mm thick', 'High on the back wall, blowing outward.', 'Measure its thickness.', [0,30,-55]],
+  vents: ['Air vents', '', 4, 'Slots 2.5 mm wide and 17 mm tall', 'Low on the left wall. Air crosses the Pi and leaves through the fan.', 'Keep vents away from the scanner.', [-60,0,0]],
+  battery: ['8 AA battery holder', 'AA batteries', 6, 'Drawn as 64 tall × 58 deep × 32 mm wide, double-sided, wired in series', 'Standing upright inside the case, behind the scanner.', 'Measure the holder. Bring spare batteries and time a full run.', [60,0,-60]],
+  converter: ['5 V converter', '5 V converter', 6, 'Drawn as 35 × 25 × 15 mm', 'Inside, above the batteries. It turns about 12 V into the 5 V the Pi needs.', 'Buy one rated for the Pi and screen together, that accepts anything from about 6 V up to more than 15 V.', [60,60,-60]],
+  fuse: ['Fuse', 'Fuse', 6, 'Drawn as 16 mm long', 'Inside, on the red battery wire, before the switch.', 'Have an adult pick the fuse rating.', [60,60,-30]],
+  switch: ['Power switch', 'Power switch', 6, 'On/off rocker, drawn with a 19 × 13 mm opening', 'On the right side of the case, above the scanner. It cuts the red battery wire.', 'Tap Shut down on the screen first, then switch it off. Measure the switch before cutting the hole.', [130,0,0]],
+  bottles: ['Sample bottles A, B and C', 'Samples A, B, C', 7, 'Three, drawn as 24 mm wide × 62 mm tall', 'Beside the case, never above the electronics. Each holds a fake sample.', 'Measure your bottles if you print a rack.', [-90,0,0]],
+  stripjar: ['Teco Diagnostics URS-2P strip bottle', 'URS-2P strips', 7, 'Drawn as 40 mm wide × 115 mm tall', 'Beside the samples. Keep it tightly closed because moisture ruins strips.', 'Use the color chart and read times on this bottle. Use the strips within 90 days of opening it.', [-90,0,0]]
+};
+const IDS = Object.keys(PARTS);
+const ABOUT = {
+  stripjar: ['Teco Diagnostics URS-2P strips', 'This bottle holds 100 plastic test strips. This project uses the glucose pad. It has two enzymes, glucose oxidase and peroxidase, that change its color when glucose is present. That makes it the real biosensor in this project. The strips also come with a protein pad, which you can ignore. Take one strip at a time and close the cap right away, because moisture ruins the others. Leave the drying packet inside, and use the strips within 90 days of opening.'],
+  A: ['Sample A: 0 g dextrose', 'Plain distilled water, with 0 mg/dL of glucose. This is the control, so the glucose pad should not react.'],
+  B: ['Sample B: 0.5 g dextrose in 100 mL', 'That is 500 mg/dL of glucose, the medium level. The glucose pad should change color.'],
+  C: ['Sample C: 1 g dextrose in 100 mL', 'That is 1,000 mg/dL of glucose, the high level. The glucose pad should turn darker than it does with sample B.']
+};
+function about(k) {
+  const a = ABOUT[k] || [PARTS[k][0], PARTS[k][4]];
+  $('about').hidden = false;
+  $('abName').textContent = a[0]; $('abText').textContent = a[1];
+}
+// name, color, from, to, Pi pin (if any)
+const WIRES = [
+  ['Sensor power', '#e04a3f', 'Sensor VCC', 'Pi pin 1 (3.3 V)', 1],
+  ['Sensor data', '#3b82d0', 'Sensor SDA', 'Pi pin 3 (GPIO 2)', 3],
+  ['Sensor clock', '#e0b020', 'Sensor SCL', 'Pi pin 5 (GPIO 3)', 5],
+  ['Sensor ground', '#555b60', 'Sensor GND', 'Pi pin 9 (ground)', 9],
+  ['LED red', '#c2273a', 'LED red leg, through a 330 ohm resistor', 'Pi pin 11 (GPIO 17)', 11],
+  ['LED green', '#2f9e55', 'LED green leg, through a 330 ohm resistor', 'Pi pin 13 (GPIO 27)', 13],
+  ['LED ground', '#6b7278', 'LED longest leg', 'Pi pin 14 (ground)', 14],
+  ['Fan power', '#d9622b', 'Fan red wire', 'Pi pin 4 (5 V)', 4],
+  ['Fan ground', '#3f454a', 'Fan black wire', 'Pi pin 6 (ground)', 6],
+  ['HDMI cable', '#7a4fc0', 'Screen HDMI', 'Pi micro-HDMI port beside the power port'],
+  ['Touch cable', '#1d9aa0', 'Screen touch USB', 'Any Pi USB-A port. Also powers the screen'],
+  ['Battery positive', '#e04a3f', 'Battery red wire, through the fuse and switch', 'Converter input +'],
+  ['Battery negative', '#3f454a', 'Battery black wire', 'Converter input −'],
+  ['Pi power', '#9aa3a9', 'Converter 5 V output', 'Pi USB-C power port'],
+  ['Sensor light', '#d98cc0', 'Sensor LED pin', 'Pi pin 12 (GPIO 18)', 12]
+];
+const PINS = ['3.3 V','5 V','GPIO 2 SDA','5 V','GPIO 3 SCL','Ground','GPIO 4','GPIO 14','Ground','GPIO 15','GPIO 17','GPIO 18','GPIO 27','Ground'];
+
+/* ---------- Page state ---------- */
+let sel = 'pi', wire = -1, scene3d = null;
+const on = LAYERS.map(() => true);
+const refresh = () => { if (scene3d) scene3d.update(); };
+
+function showInfo() {
+  const p = PARTS[sel];
+  $('nm').textContent = p[0];
+  $('ab').textContent = sel === 'stripjar' ? ABOUT.stripjar[1] : sel === 'bottles' ? ['A', 'B', 'C'].map(k => ABOUT[k][0] + '.').join(' ') : '';
+  $('sz').textContent = 'Size: ' + p[3];
+  $('wh').textContent = 'Where: ' + p[4];
+  $('ck').textContent = 'Check: ' + p[5];
+  $('count').textContent = (IDS.indexOf(sel) + 1) + ' of ' + IDS.length;
+  document.querySelectorAll('#list button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === sel));
+}
+function pick(id) {
+  sel = id; wire = -1; on[PARTS[id][2]] = true;
+  if (id === 'resistors') on[5] = true;
+  syncLayers(); showInfo(); syncWires(); refresh();
+}
+function pickWire(i) {
+  wire = wire === i ? -1 : i;
+  on[5] = true;
+  if (i > 10 && i < 14) on[6] = true;
+  $('explode').value = 0;
+  syncLayers(); syncWires();
+  if (scene3d && wire >= 0) { scene3d.focusWire(wire); $('stage').scrollIntoView({block: 'nearest'}); }
+  refresh();
+}
+function syncWires() {
+  document.querySelectorAll('#wires button').forEach((b, i) => b.setAttribute('aria-pressed', i === wire));
+}
+const checks = LAYERS.map((name, i) => {
+  const a = el('label'), c = el('input');
+  c.type = 'checkbox';
+  c.onchange = () => { on[i] = c.checked; refresh(); };
+  a.append(c, name); $('layers').append(a);
+  return c;
+});
+function syncLayers() { checks.forEach((c, i) => c.checked = on[i]); }
+
+IDS.forEach(id => {
+  const b = el('button', PARTS[id][0]);
+  b.dataset.id = id; b.onclick = () => pick(id); $('list').append(b);
+});
+$('prev').onclick = () => pick(IDS[(IDS.indexOf(sel) + IDS.length - 1) % IDS.length]);
+$('next').onclick = () => pick(IDS[(IDS.indexOf(sel) + 1) % IDS.length]);
+
+WIRES.forEach((w, i) => {
+  const tr = el('tr'), first = el('td'), s = el('span'), last = el('td'), b = el('button', 'Show');
+  s.className = 'sw'; s.style.background = w[1];
+  b.setAttribute('aria-label', 'Show ' + w[0]);
+  b.onclick = () => pickWire(i);
+  first.append(s, w[0]); last.append(b);
+  tr.append(first, el('td', w[2]), el('td', w[3]), last);
+  $('wires').append(tr);
+});
+[0, 1].forEach(r => {                       // inner row (odd pins), then outer row (even pins)
+  for (let c = 0; c < 7; c++) {
+    const n = c * 2 + 1 + r, w = WIRES.find(x => x[4] === n), d = el('div');
+    d.append(el('strong', 'Pin ' + n), el('br'), PINS[n - 1], el('br'), w ? w[0] : 'empty');
+    if (w) d.className = 'used';
+    $('pins').append(d);
+  }
+});
+function tab(name) {
+  document.querySelectorAll('#tabs button').forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.tab === name);
+    $(b.dataset.tab).hidden = b.dataset.tab !== name;
+  });
+  document.querySelector('main').classList.toggle('using', name === 'demo');
+  if (name === 'demo' && scene3d) { wire = -1; syncWires(); $('explode').value = 0; scene3d.useView(); }
+  refresh();
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => tab(b.dataset.tab));
+
+/* ---------- Touchscreen demo with a real nearest-neighbor vote on made-up colors ---------- */
+const G = {None:[.28,.40,.36], Low:[.33,.42,.27], Medium:[.40,.37,.22], High:[.46,.32,.20], Dry:[.33,.36,.31]};
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const near = (c, a) => c.map(v => v + (rnd() - .5) * a);
+const train = (set, n) => Object.keys(set).flatMap(k => Array.from({length: n}, () => [near(set[k], .024), k]));
+const gTrain = train(G, 10);
+function knn(data, c) {
+  const top = data.map(([v, k]) => [Math.hypot(v[0]-c[0], v[1]-c[1], v[2]-c[2]), k]).sort((a, b) => a[0] - b[0]).slice(0, 5);
+  const votes = {};
+  top.forEach(t => votes[t[1]] = (votes[t[1]] || 0) + 1);
+  const level = Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0];
+  const far = top.reduce((s, t) => s + t[0], 0) / 5 > .075;
+  return {level, votes: votes[level], far, ok: !far && votes[level] >= 4 && level !== 'Dry'};
+}
+const BOTTLES = {A: G.None, B: G.Medium, C: G.High};
+const DRY = G.Dry, CROOKED = [.24,.26,.50];
+const CASES = {
+  'Case A': 'Age 52, very thirsty, family history of diabetes.',
+  'Case B': 'Age 34, no symptoms, routine check.',
+  'Case C': 'Age 61, often tired, blurry vision.'
+};
+Object.keys(CASES).forEach((k, i) => {
+  const b = el('button', k);
+  b.onclick = () => {
+    document.querySelectorAll('#cases button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    $('caseText').textContent = CASES[k];
+  };
+  $('cases').append(b);
+  if (!i) b.click();
+});
+function page(name) {
+  document.querySelectorAll('#pages button').forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.page === name);
+    $('p-' + b.dataset.page).hidden = b.dataset.page !== name;
+  });
+}
+document.querySelectorAll('#pages button').forEach(b => b.onclick = () => page(b.dataset.page));
+function device(led, text, g) { if (scene3d) scene3d.device(led, text, g); }
+
+// power: off, boot, on, halted.  strip: none, new, wet, ready, in, used
+const sim = {power: 'off', strip: 'none', colors: DRY, bottle: '', busy: false, t: 0, boot: 0, note: '', done: '', open: false};
+
+function nextStep() {
+  if (sim.power === 'off') return ['power', 'Flip the power switch on.'];
+  if (sim.power === 'boot') return ['', 'The Pi is starting. The real one takes about a minute.'];
+  if (sim.power === 'halted') return ['power', 'It is safe now. Flip the power switch off.'];
+  if ((sim.strip === 'none' || sim.strip === 'used') && !sim.open) return ['jar', sim.strip === 'used' ? 'Read the result. Open the strip bottle to scan again, or tap Shut down on the screen.' : 'Pick a patient on the screen, then open the strip bottle.'];
+  if (sim.strip === 'new' && sim.open && !sim.busy) return ['jar', 'Close the strip bottle so moisture does not ruin the other strips.'];
+  if (sim.strip === 'used') return ['strip', 'Read the result. Take a new strip to scan again, or tap Shut down on the screen.'];
+  if (sim.strip === 'none') return ['strip', 'Take one strip out of the bottle.'];
+  if (!sim.busy) return ['start', 'On the screen, open Scan and tap Start and dip.'];
+  if (sim.strip === 'new') return ['B', 'Dip the strip in A, B or C now. The timer is running.'];
+  if (sim.strip === 'wet') return ['blot', 'Blot the extra liquid so it does not drip inside.'];
+  if (sim.strip === 'ready') return ['insert', 'Slide the strip in until it stops.'];
+  return ['', 'Wait for the timer. Keep the strip still.'];
+}
+function paint() {
+  const [id, text] = nextStep();
+  $('hint').textContent = (sim.note ? sim.note + ' ' : '') + 'Next: ' + text;
+  document.querySelectorAll('#bench button').forEach(b => b.classList.toggle('nextb', b.dataset.act === id));
+  document.querySelector('[data-act=power]').textContent = 'Power switch: ' + (sim.power === 'off' ? 'off' : 'on');
+  document.querySelector('[data-act=jar]').textContent = (sim.open ? 'Close' : 'Open') + ' strip bottle';
+  const lit = sim.power === 'on';
+  $('lcd').classList.toggle('dark', !lit);
+  $('darkText').textContent = sim.power === 'boot' ? 'NEPHRON is starting...' : sim.power === 'halted' ? 'Shut down. Safe to switch off.' : 'Screen is off';
+  $('clock').textContent = Math.round(sim.t) + ' s';
+  $('bar').value = sim.t;
+  $('start').disabled = sim.busy;
+  $('scanText').textContent = sim.busy ? text : 'Hold a new strip over the bottle. Tap Start at the same moment you dip it.';
+  const f = Math.min(1, sim.t / 30), wetNow = !['none', 'new'].includes(sim.strip);
+  const mix = DRY.map((v, k) => v + ((wetNow ? sim.colors[k] : v) - v) * f);
+  if (scene3d) scene3d.device(!lit ? 'off' : sim.busy ? 'yellow' : sim.done || 'red',
+    lit ? (sim.busy ? 'Processing' : sim.done === 'green' ? 'Scan complete' : sim.done ? 'Scan again' : 'Ready to scan') : '', mix);
+}
+function clearScan() { sim.busy = false; sim.t = 0; }
+function clearResult() {
+  sim.done = '';
+  $('resTitle').textContent = 'No scan yet';
+  $('gLevel').textContent = '--';
+  ['gVote', 'context'].forEach(i => $(i).textContent = '');
+}
+function act(a) {
+  sim.note = '';
+  const s = sim.strip, held = ['new', 'wet', 'ready'].includes(s);
+  if (a === 'power') {
+    clearTimeout(sim.boot);
+    if (sim.power === 'off') {
+      sim.power = 'boot';
+      sim.boot = setTimeout(() => { sim.power = 'on'; sim.note = ''; page('case'); paint(); }, 1800);
+    } else {
+      if (sim.power !== 'halted') sim.note = 'Careful: power was cut without shutting down. On the real Pi, that can damage the microSD card.';
+      sim.power = 'off'; clearScan(); clearResult();
+      if (s !== 'none' && s !== 'new') sim.strip = 'none';
+    }
+  } else if (a === 'jar') {
+    sim.open = !sim.open; about('stripjar');
+  } else if (a === 'strip' && !sim.open) {
+    sim.note = 'The strip bottle is closed.';
+  } else if (a === 'strip') {
+    if (sim.busy) sim.note = 'The old scan was canceled.';
+    clearScan(); clearResult(); sim.strip = 'new'; sim.colors = DRY;
+    if (sim.power === 'on') page('scan');
+  } else if (BOTTLES[a]) {
+    if (s === 'none') sim.note = 'You need a new strip first.';
+    else if (s !== 'new') sim.note = 'This strip was already used. Never dip a strip twice.';
+    else if (!sim.busy) sim.note = 'Not yet. The timer has to start when you dip.';
+    else { sim.strip = 'wet'; sim.colors = BOTTLES[a]; sim.bottle = a; sim.t += 3; }
+  } else if (a === 'blot') {
+    if (s === 'wet') { sim.strip = 'ready'; sim.t += 3; } else sim.note = 'There is no wet strip to blot.';
+  } else if (a === 'insert' || a === 'crooked') {
+    if (!held) sim.note = s === 'none' ? 'You need a new strip first.' : 'A strip is already in the tray.';
+    else if (s === 'wet') sim.note = 'Blot it first. Drips could reach the electronics.';
+    else if (!sim.busy) sim.note = 'Start the timer on the screen first.';
+    else { if (a === 'crooked') sim.colors = CROOKED; sim.strip = 'in'; sim.t += 6; }
+  }
+  paint();
+}
+document.querySelectorAll('#bench button').forEach(b => b.onclick = () => act(b.dataset.act));
+document.querySelectorAll('#ask button').forEach(b => b.onclick = () => about(b.dataset.about));
+$('start').onclick = () => {
+  sim.note = '';
+  if (sim.strip !== 'new') sim.note = 'Take a new strip first.';
+  else { clearResult(); sim.busy = true; sim.t = 0; }
+  paint();
+};
+$('off').onclick = () => {
+  clearScan(); sim.note = '';
+  if (sim.strip !== 'new') sim.strip = 'none';
+  sim.power = 'halted'; paint();
+};
+setInterval(() => {                         // one tick is one pretend second, ten times real speed
+  if (!sim.busy) return;
+  if (sim.strip !== 'in') return;
+  sim.t = Math.min(30, sim.t + 1);
+  if (sim.t === 30) finish(knn(gTrain, near(sim.colors, .012)));
+  paint();
+}, 100);
+function finish(a) {
+  const why = r => r.far ? 'Unlike any training scan' : r.level === 'Dry' ? 'Looks like a dry strip' : r.votes + ' of 5 closest scans agree';
+  $('gLevel').textContent = a.ok ? a.level : 'Unclear';
+  $('gVote').textContent = why(a);
+  const ok = a.ok;
+  $('resTitle').textContent = ok ? 'Scan complete' : 'Scan again with a new strip';
+  $('context').textContent = !ok ? 'The device will not guess when the reading is unclear.'
+    : a.level !== 'None' ? 'Glucose in urine can be linked to diabetes. A real person would need a blood test.'
+    : 'No glucose was found in this sample. That does not rule out disease.';
+  sim.busy = false; sim.strip = 'used'; sim.done = ok ? 'green' : 'red';
+  page('result');
+}
+
+/* ---------- 3D model. x = right, y = depth from the front, z = height, all in mm ---------- */
+function build3d() {
+  const T = THREE, stage = $('stage');
+  const renderer = new T.WebGLRenderer({antialias: true, alpha: true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  $('msg').remove();
+  stage.append(renderer.domElement);
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(35, 1, 10, 4000);
+  scene.add(new T.HemisphereLight(0xffffff, 0x8a9299, .85));
+  const sun = new T.DirectionalLight(0xffffff, .6);
+  sun.position.set(200, 400, 300); scene.add(sun);
+
+  const P = (x, y, z) => new T.Vector3(x - 95, z, 65 - y);
+  const groups = {}, wireMeshes = [], tilt = Math.atan(.35);
+  IDS.forEach(id => { groups[id] = new T.Group(); scene.add(groups[id]); });
+  const mat = (color, opacity = 1) => new T.MeshLambertMaterial({color, transparent: opacity < 1, opacity, depthWrite: opacity === 1});
+  function add(id, geo, color, opacity) {
+    const m = new T.Mesh(geo, mat(color, opacity));
+    m.userData = {id, glass: opacity < 1};
+    groups[id].add(m);
+    return m;
+  }
+  function box(id, x, y, z, w, d, h, color, opacity) {
+    const m = add(id, new T.BoxGeometry(w, h, d), color, opacity);
+    m.position.copy(P(x + w / 2, y + d / 2, z + h / 2));
+    return m;
+  }
+  function outline(m, color = 0x7c878e) {
+    m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry), new T.LineBasicMaterial({color})));
+    return m;
+  }
+  function cyl(id, x, y, z, r, h, color) {
+    const m = add(id, new T.CylinderGeometry(r, r, h, 28), color);
+    m.position.copy(P(x, y, z + h / 2));
+    return m;
+  }
+  // Point on the leaning front: x, distance up the slope, distance in front of it
+  const F = (x, up, out) => new T.Vector3(x - 95, up * Math.cos(tilt) + out * Math.sin(tilt), 65 - up * Math.sin(tilt) + out * Math.cos(tilt));
+  function onFront(id, geo, x, up, out, color, opacity) {
+    const m = add(id, geo, color, opacity);
+    m.position.copy(F(x, up, out)); m.rotation.x = -tilt;
+    return m;
+  }
+
+  // Case panels, each with its own pull-apart direction
+  const shell = [];
+  const panel = (m, v) => { outline(m); shell.push([m, m.position.clone(), new T.Vector3(...v)]); };
+  panel(box('case', 0, 0, 0, 190, 130, 3, 0x2b3035, .16), [0,-12,0]);
+  panel(box('case', 0, 127, 3, 190, 3, 97, 0x2b3035, .16), [0,0,-85]);
+  panel(box('case', 0, 35, 97, 190, 92, 3, 0x2b3035, .16), [0,80,0]);
+  panel(onFront('case', new T.BoxGeometry(190, 105.9, 3), 95, 53, -1.5, 0x2b3035, .16), [0,0,60]);
+  const side = new T.Shape([[65,0],[-65,0],[-65,100],[30,100]].map(p => new T.Vector2(...p)));
+  [[3, -60], [190, 130]].forEach(([x, move]) => {
+    const m = add('case', new T.ExtrudeGeometry(side, {depth: 3, bevelEnabled: false}), 0x2b3035, .16);
+    m.rotation.y = -Math.PI / 2; m.position.x = x - 95;
+    panel(m, [move, 0, 0]);
+  });
+
+
+  // Screen, with a picture that follows the demo
+  onFront('screen', new T.BoxGeometry(121, 89.5, 8), 68.5, 53, -2, 0x15191c);
+  const cv = document.createElement('canvas'); cv.width = 800; cv.height = 480;
+  const tex = new T.CanvasTexture(cv);
+  const face = onFront('screen', new T.PlaneGeometry(108, 64.8), 68.5, 55.4, 2.3, 0xffffff);
+  onFront('screen', new T.BoxGeometry(38, 20, 11), 148, 48.1, -9, 0x24292d);
+  onFront('screen', new T.BoxGeometry(28, 11, 8), 143, 65.5, -8.5, 0x24292d);
+  face.material = new T.MeshBasicMaterial({map: tex});
+
+  // Raspberry Pi
+  [[41.5,41.5],[41.5,90.5],[99.5,41.5],[99.5,90.5]].forEach(a => cyl('pi', a[0] + 20, a[1], 3, 2.5, 5, 0xc9a94d));
+  box('pi', 38, 38, 8, 85, 56, 1.6, 0x2c8a4b);
+  box('pi', 36, 40, 9.6, 21, 16, 13.5, 0xb8bfc4);
+  box('pi', 36, 59, 9.6, 17, 13, 16, 0x9fa8ae);
+  box('pi', 36, 77, 9.6, 17, 13, 16, 0x9fa8ae);
+  box('pi', 86, 58, 9.6, 15, 15, 2.4, 0x737c82);
+  box('pi', 107.3, 88, 9.6, 9, 7, 3.2, 0xb8bfc4);
+  box('pi', 93.5, 88, 9.6, 7, 7, 3.2, 0xb8bfc4);
+  box('pi', 80, 88, 9.6, 7, 7, 3.2, 0xb8bfc4);
+  box('pi', 65.1, 39, 9.6, 50.8, 5.1, 2.5, 0x16191b);
+  const pin = n => [123 - 8.4 - Math.floor((n - 1) / 2) * 2.54, n % 2 ? 42.8 : 40.2, 17];
+  for (let n = 1; n <= 40; n++) { const [x, y] = pin(n); box('pi', x - .35, y - .35, 12, .7, .7, 6, 0xe0c25a); }
+
+  // LED and resistors
+  const bulb = onFront('led', new T.SphereGeometry(3, 24, 16), 159.5, 88, 1.5, 0xe03030);
+  const tube = (pts, r) => new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, 'centripetal'), 70, r, 8);
+  const leg = i => F(156.8 + i * 1.8, 88, -11);
+  for (let i = 0; i < 4; i++) add('led', tube([F(156.8 + i * 1.8, 88, 0), leg(i)], .35), 0xb8bfc4);
+  const rA = [P(151, 50, 72), P(151, 57, 66)], rB = [P(166, 50, 72), P(166, 57, 66)];
+  [rA, rB].forEach(([a, b]) => {
+    const m = add('resistors', new T.CylinderGeometry(1.5, 1.5, a.distanceTo(b), 14), 0xd9bd8b);
+    m.position.copy(a).lerp(b, .5);
+    m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+  });
+
+  // Scanner, tray, strip, sensor
+  outline(box('scanner', 132, 16, 3, 50, 47, 25, 0xd99a2b, .22), 0xa36d12);
+  onFront('scanner', new T.BoxGeometry(27, 9, .8), 159.5, 13, .4, 0x0b0d0f);
+  box('tray', 147, -25, 8, 25, 66, 4, 0x59636b);
+  box('strip', 154.5, -68, 12, 10, 108, .6, 0xf7f7f2);
+  const padG = box('strip', 154.5, 25, 12.6, 10, 10, .8, 0x7fc4b2); box('strip', 154.5, 11, 12.6, 10, 10, .8, 0xe3da6a);
+  box('sensor', 135.3, 23.1, 16.1, 27, 20, 1.6, 0x2767b0);
+  box('sensor', 158, 34.4, 14.2, 3, 3, 1.9, 0xf4f1d8);
+  box('sensor', 135.3, 24.6, 10.1, 7, 17, 6, 0xf2f2ee);
+  box('sensor', 158, 28.5, 15.4, 3, 3, .7, 0x111417);
+
+  // Cooling
+  const ring = box('fan', 80, 120, 57, 30, 7, 30, 0x1d2225); outline(ring);
+  const hub = add('fan', new T.CylinderGeometry(12, 12, 7.6, 32), 0x5b666d);
+  hub.rotation.x = Math.PI / 2; hub.position.copy(P(95, 123.5, 72));
+  for (let i = 0; i < 7; i++) box('vents', -.6, 44 + i * 6, 8, 4.2, 2.5, 17, 0x0b0d0f);
+
+  // Battery power, inside the case behind the scanner
+  box('battery', 163, 66, 3, 2, 58, 64, 0x1d2225);
+  box('battery', 148, 66, 3, 32, 2.5, 64, 0x1d2225);
+  box('battery', 148, 121.5, 3, 32, 2.5, 64, 0x1d2225);
+  [155.6, 172.4].forEach(x => { for (let r = 0; r < 4; r++) {
+    const m = add('battery', new T.CylinderGeometry(7.2, 7.2, 50.5, 24), 0xc98a2b);
+    m.rotation.x = Math.PI / 2; m.position.copy(P(x, 95, 11.5 + r * 15.6));
+  } });
+  outline(box('converter', 146, 96, 70, 35, 25, 15, 0x3a4a8c));
+  const fuse = add('fuse', new T.CylinderGeometry(2.5, 2.5, 16, 18), 0xdde4e8);
+  fuse.rotation.x = Math.PI / 2; fuse.position.copy(P(150, 80, 73));
+  box('switch', 172, 72, 75, 15, 19, 13, 0x1d2225);
+  box('switch', 189.6, 70.5, 73.5, 1.4, 22, 16, 0x1d2225);
+  box('switch', 191, 74, 76, 2.5, 15, 11, 0xd03a3a);
+  // Samples
+  const caps = {}, dipped = new T.Group();
+  scene.add(dipped);
+  [[0, 108, 10, 0xf7f7f2], [1, 10, 10.6, 0x7fc4b2], [15, 10, 10.6, 0xe3da6a]].forEach(([z, h, w, c]) => {
+    const m = new T.Mesh(new T.BoxGeometry(w, h, .8 + w / 50), mat(c)); m.position.y = z + h / 2; dipped.add(m);
+  });
+  ['#4d9de0', '#e0b020', '#c2273a'].forEach((c, i) => {
+    cyl('bottles', -35, -5 + i * 36, 0, 12, 46, 0xe6eef2).userData.k = 'ABC'[i];
+    const cap = cyl('bottles', -35, -5 + i * 36, 46, 7, 16, c); cap.userData.k = 'ABC'[i]; caps['ABC'[i]] = cap;
+  });
+  cyl('stripjar', -45, 118, 0, 20, 100, 0xf2f2ee);
+  const jarCap = cyl('stripjar', -45, 118, 100, 21, 15, 0x2b6cb0), capHome = jarCap.position.clone();
+  for (let i = 0; i < 9; i++) box('stripjar', -59 + (i % 3) * 10, 107 + Math.floor(i / 3) * 9, 4, 8, 1, 107, 0xf7f7f2);
+  function label(id, k, x, y, z, r, h, lines, color) {
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = 1024; c.height = 256;
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1024, 256);
+    g.fillStyle = color; g.fillRect(0, 0, 1024, 22); g.fillRect(0, 234, 1024, 22);
+    g.fillStyle = '#1d2226'; g.textAlign = 'center';
+    lines.forEach((s, i) => { g.font = 'bold ' + (i ? 62 : 86) + 'px sans-serif'; g.fillText(s, 512, 108 + i * 84, 330); });
+    const m = add(id, new T.CylinderGeometry(r, r, h, 40, 1, true), 0xffffff);
+    m.material.map = new T.CanvasTexture(c); m.material.map.anisotropy = 4;
+    m.position.copy(P(x, y, z + h / 2)); m.rotation.y = Math.PI + .35; m.userData.k = k;
+  }
+  label('stripjar', undefined, -45, 118, 30, 20.3, 46, ['URS-2P', 'Test strips'], '#2b6cb0');
+  [['A', ['A', '0 g'], '#4d9de0'], ['B', ['B', '0.5 g'], '#e0b020'], ['C', ['C', '1 g'], '#c2273a']].forEach(([k, lines, c], i) =>
+    label('bottles', k, -35, -5 + i * 36, 9, 12.3, 30, lines, c));
+
+  // Wires
+  const pp = n => P(...pin(n)), above = (n, h = 32) => { const a = pin(n); return P(a[0], a[1], h); };
+  const sens = i => P(135.3, 41 - i * 3, 13);
+  const fromSensor = (i, n, k) => [sens(i), P(128, 41 - i * 3, 15 + k), above(n, 30 + k), pp(n)];
+  const paths = [
+    fromSensor(0, 1, 0), fromSensor(2, 3, 2), fromSensor(3, 5, 4), fromSensor(1, 9, 6),
+    [leg(0), rA[0], rA[1], P(140, 62, 57), above(11, 44), pp(11)],
+    [leg(2), rB[0], rB[1], P(142, 66, 59), above(13, 46), pp(13)],
+    [leg(1), P(158, 55, 68), P(138, 68, 61), above(14, 48), pp(14)],
+    [P(100, 119, 60), P(112, 95, 48), above(4, 36), pp(4)],
+    [P(97, 119, 60), P(106, 92, 50), above(6, 38), pp(6)],
+    [F(167, 48.1, -9), P(177, 32, 45), P(172, 50, 51), P(146, 60, 50), P(118, 96, 40), P(98, 120, 18), P(97, 95, 11.5)],
+    [F(157, 65.5, -8.5), P(168, 36, 60), P(160, 56, 59), P(125, 68, 50), P(60, 88, 42), P(16, 90, 34), P(14, 84, 19), P(37, 83.5, 17)],
+    [P(160, 70, 66), P(150, 70, 73), P(150, 90, 73), P(160, 91, 80), P(172, 82, 81), P(169, 91, 86), P(165, 97, 82)],
+    [P(176, 70, 66), P(168, 80, 70), P(158, 91, 73), P(155, 97, 76)],
+    [P(146, 108, 77), P(132, 112, 66), P(114, 119, 34), P(111.8, 118, 14), P(111.8, 95, 11.5)],
+    fromSensor(5, 12, 8)
+  ];
+  paths.forEach((pts, i) => {
+    const thick = i === 9 || i === 10 || i === 13;
+    const m = new T.Mesh(tube(pts, thick ? 2 : .8), new T.MeshLambertMaterial({color: WIRES[i][1], transparent: true}));
+    m.userData = {wire: i};
+    scene.add(m); wireMeshes.push(m);
+  });
+
+  /* Camera, labels and input */
+  const VIEWS = {Angle: [.5, 1.1, 560], Front: [0, 1.57, 560], Side: [1.57, 1.5, 600], Back: [Math.PI - .35, 1.05, 540], Top: [0, .02, 600], Inside: [-.35, .75, 430], Power: [2.2, .95, 330]};
+  let cam = VIEWS.Angle.slice();
+  const target = new T.Vector3(10, 30, -30);
+  const setView = k => { cam = VIEWS[k].slice(); if (wire >= 0) { wire = -1; syncWires(); } target.set(...(k === 'Inside' ? [0, 25, 0] : k === 'Power' ? [60, 45, -15] : [0, 35, 0])); update(); };
+  Object.keys(VIEWS).forEach(k => { const b = el('button', k); b.onclick = () => setView(k); $('views').append(b); });
+  [['Zoom in', .85], ['Zoom out', 1.18]].forEach(([t, f]) => {
+    const b = el('button', t); b.onclick = () => { cam[2] = Math.min(1500, Math.max(180, cam[2] * f)); update(); }; $('views').append(b);
+  });
+  [['←', 'Turn left', -.3], ['→', 'Turn right', .3]].forEach(([t, n, a]) => {
+    const b = el('button', t); b.setAttribute('aria-label', n); b.onclick = () => { cam[0] += a; update(); }; $('views').append(b);
+  });
+  function focusWire(i) {
+    const b = new T.Box3().setFromObject(wireMeshes[i]);
+    b.getCenter(target);
+    cam = [i === 9 || i === 10 ? Math.PI + .7 : Math.PI - .45, .85, Math.max(210, b.getSize(new T.Vector3()).length() * 2.6)];
+  }
+  const ends = [0, 1].map(() => { const t = el('span'); t.className = 'tag on'; t.hidden = true; stage.append(t); return t; });
+  const tags = {};
+  IDS.forEach(id => { const t = el('span', PARTS[id][1] || PARTS[id][0]); t.className = 'tag'; tags[id] = t; stage.append(t); });
+
+  function update() {
+    const w = stage.clientWidth, h = stage.clientHeight, e = $('explode').value / 100, solid = $('solid').checked;
+    renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+    const dist = cam[2] * Math.max(1, 1.35 / camera.aspect) * (1 + e * .35);
+    camera.position.set(target.x + dist * Math.sin(cam[1]) * Math.sin(cam[0]), target.y + dist * Math.cos(cam[1]), target.z + dist * Math.sin(cam[1]) * Math.cos(cam[0]));
+    camera.lookAt(target);
+    IDS.forEach(id => {
+      const g = groups[id], chosen = wire < 0 && id === sel;
+      g.position.set(...PARTS[id][6]).multiplyScalar(e);
+      g.visible = on[PARTS[id][2]] && !(wire >= 0 && PARTS[id][2] === 7);
+      g.children.forEach(m => { if (m.material.emissive) m.material.emissive.setHex(chosen ? 0x1c5fa8 : 0); });
+    });
+    const st = sim.strip, inDevice = st === 'in' || st === 'used', using = document.querySelector('main').classList.contains('using');
+    if (using) {
+      groups.strip.visible = groups.strip.visible && st !== 'none' && st !== 'wet';
+      groups.strip.position.z += inDevice ? 0 : 80;
+    }
+    jarCap.position.copy(capHome);
+    if (using && sim.open) jarCap.position.set(capHome.x - 48, 7.5, capHome.z);
+    dipped.visible = using && st === 'wet';
+    Object.keys(caps).forEach(k => caps[k].visible = !(dipped.visible && sim.bottle === k));
+    if (dipped.visible) dipped.position.copy(P(-35, -5 + 'ABC'.indexOf(sim.bottle) * 36, 22));
+    bulb.material.emissive.setHex(bulb.material.color.getHex()).multiplyScalar(.55);
+    shell.forEach(([m, base, v]) => {
+      m.position.copy(base).addScaledVector(v, e);
+      m.material.opacity = solid ? 1 : .16; m.material.transparent = !solid; m.material.depthWrite = solid;
+      m.userData.glass = !solid; m.material.needsUpdate = true;
+    });
+    wireMeshes.forEach((m, i) => {
+      m.visible = on[5] && e < .01 && (i < 11 || i === 14 || on[6]);
+      m.material.opacity = wire < 0 || wire === i ? 1 : .1;
+      m.material.emissive.setHex(wire === i ? 0x555555 : 0);
+    });
+    renderer.render(scene, camera);
+    ends.forEach((t, k) => {
+      t.hidden = wire < 0 || !wireMeshes[wire].visible;
+      if (t.hidden) return;
+      const pts = paths[wire], p = pts[k ? pts.length - 1 : 0].clone().project(camera);
+      t.textContent = WIRES[wire][2 + k].split(',')[0].split('. ')[0];
+      const x = Math.max(4, Math.min(w - t.offsetWidth - 4, (p.x + 1) / 2 * w - t.offsetWidth / 2));
+      t.style.transform = 'translate(' + x + 'px,' + ((1 - p.y) / 2 * h + (k ? 10 : -30)) + 'px)';
+    });
+    const placed = [], order = [sel, ...IDS.filter(i => i !== sel)];
+    order.forEach(id => {
+      const t = tags[id], chosen = id === sel && wire < 0;
+      t.hidden = wire >= 0 || !groups[id].visible || !(chosen || ($('names').checked && PARTS[id][1]));
+      if (t.hidden) return;
+      t.className = chosen ? 'tag on' : 'tag';
+      const p = new T.Box3().setFromObject(groups[id]).getCenter(new T.Vector3()).project(camera);
+      const tw = t.offsetWidth, x = (p.x + 1) / 2 * w - tw / 2, y = (1 - p.y) / 2 * h - 10;
+      const clash = placed.some(q => x < q[0] + q[2] + 3 && x + tw + 3 > q[0] && Math.abs(y - q[1]) < 21);
+      if (clash || x < 0 || x + tw > w || y < 0 || y > h - 20) { t.hidden = true; return; }
+      placed.push([x, y, tw]);
+      t.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    });
+  }
+  let drag = null;
+  stage.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY, 0]; });
+  addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag[0], dy = e.clientY - drag[1];
+    drag = [e.clientX, e.clientY, drag[2] + Math.abs(dx) + Math.abs(dy)];
+    cam[0] -= dx * .008; cam[1] = Math.min(1.6, Math.max(.02, cam[1] - dy * .008));
+    update();
+  });
+  addEventListener('pointercancel', () => drag = null);
+  addEventListener('pointerup', e => {
+    if (drag && drag[2] < 6) {
+      const r = renderer.domElement.getBoundingClientRect(), ray = new T.Raycaster();
+      ray.setFromCamera({x: (e.clientX - r.left) / r.width * 2 - 1, y: 1 - (e.clientY - r.top) / r.height * 2}, camera);
+      const meshes = wireMeshes.filter(m => m.visible);
+      IDS.forEach(id => { if (groups[id].visible) meshes.push(...groups[id].children); });
+      const hits = ray.intersectObjects(meshes);
+      const hit = hits.find(h => !h.object.userData.glass) || hits.find(h => h.object.userData.id !== 'case') || hits[0];
+      if (!$('demo').hidden) {
+        const u = hit ? hit.object.userData : {}, go = {switch: 'power', stripjar: sim.open && ['none', 'used'].includes(sim.strip) ? 'strip' : 'jar', bottles: sim.busy && sim.strip === 'new' ? u.k : ''};
+        if (u.id) about(u.k || u.id);
+        if (u.id === 'strip' || u.id === 'tray') act(sim.strip === 'wet' ? 'blot' : ['none', 'used'].includes(sim.strip) ? 'strip' : 'insert');
+        else if (go[u.id]) act(go[u.id]);
+      }
+      else if (hit && hit.object.userData.wire !== undefined) { tab('wiring'); wire = -1; pickWire(hit.object.userData.wire); }
+      else if (hit) { tab('parts'); pick(hit.object.userData.id); }
+    }
+    drag = null;
+  });
+  addEventListener('resize', update);
+  ['explode', 'solid', 'names'].forEach(i => $(i).oninput = update);
+
+  function deviceState(led, text, g) {
+    const c = {red: '#e03030', yellow: '#f0c020', green: '#30b050', off: '#454b50'}[led], x = cv.getContext('2d');
+    bulb.material.color.set(c);
+    if (g) { padG.material.color.setRGB(...g.map(v => v * 2)); }
+    x.fillStyle = '#101820'; x.fillRect(0, 0, 800, 480);
+    if (led === 'off') { x.fillStyle = '#05080a'; x.fillRect(0, 0, 800, 480); tex.needsUpdate = true; update(); return; }
+    x.fillStyle = '#eef4f7'; x.textAlign = 'center';
+    x.font = 'bold 84px sans-serif'; x.fillText('NEPHRON', 400, 200);
+    x.font = '52px sans-serif'; x.fillText(text, 400, 310);
+    x.fillStyle = c; x.fillRect(200, 370, 400, 18);
+    tex.needsUpdate = true; update();
+  }
+  setView('Angle');
+  const useView = () => { cam = [.42, 1, 500]; target.set(-5, 38, 25); };
+  return {update, focusWire, useView, groups, device: deviceState};
+}
+
+/* ---------- Start ---------- */
+syncLayers(); showInfo(); page('case');
+if (window.THREE) {
+  try { scene3d = build3d(); }
+  catch (err) { console.error(err); $('stage').textContent = 'The 3D view could not start in this browser. The guide below still works.'; }
+} else $('msg').textContent = 'The 3D view could not load. Check your internet connection and refresh. The guide below still works.';
+tab('demo'); paint();
+</script>
+</body>
+</html>
